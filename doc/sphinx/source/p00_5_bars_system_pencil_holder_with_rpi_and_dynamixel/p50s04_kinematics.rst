@@ -23,8 +23,8 @@ Il reste ensuite à passer de ``A3`` au stylo.
 
    Construction du modèle direct, à l'échelle, dans la configuration de référence.
 
-Étape 1 : les coudes A2 et A4
-=============================
+1. Les coudes A2 et A4
+======================
 
 Chaque bras tourne autour de son moteur, ``A1`` en ``(0, 0)`` et ``A5`` en ``(l0, 0)``.
 Les coudes s'obtiennent en coordonnées polaires :
@@ -35,8 +35,8 @@ Les coudes s'obtiennent en coordonnées polaires :
    \qquad
    A_4 = \begin{pmatrix} l_0 + l_4 \cos q_4 \\ l_4 \sin q_4 \end{pmatrix}
 
-Étape 2 : la chaîne peut-elle se fermer ?
-=========================================
+2. La chaîne peut-elle se fermer ?
+==================================
 
 ``A3`` est à ``l2`` de ``A2`` et à ``l3`` de ``A4`` : c'est l'intersection de deux cercles.
 Tout dépend de la distance entre leurs centres :
@@ -55,11 +55,18 @@ Si ``d`` est trop grand, les avant-bras sont trop courts pour se rejoindre.
 Si ``d`` est trop petit, un cercle est entièrement dans l'autre.
 Dans ces deux cas, il n'y a pas de solution et la fonction le signale (``std::nullopt`` en C++, ``None`` en Python).
 
-Étape 3 : position de A3 par rapport à A2A4
-===========================================
+3. Position de A3 par rapport à A2A4
+====================================
 
 On projette ``A3`` en ``H`` sur la droite ``(A2A4)``.
-On note ``a = A2H`` et ``h = HA3``.
+On note ``a = A2H`` et ``h = HA3``, ce qui coupe ``d`` en ``a`` et ``d - a``.
+
+.. figure:: resources/img/intersection_cercles.svg
+   :align: center
+   :width: 70%
+
+   Intersection des deux cercles, à l'échelle, dans la configuration de référence.
+
 Les triangles ``A2HA3`` et ``A4HA3`` sont rectangles en ``H`` :
 
 .. math::
@@ -76,10 +83,10 @@ En soustrayant les deux équations, ``h`` disparaît :
    \qquad
    h = \sqrt{l_2^2 - a^2}
 
-Étape 4 : choix du mode d'assemblage
-====================================
+4. Choix du mode d'assemblage
+=============================
 
-Les deux cercles se coupent en deux points, un de chaque côté de ``(A2A4)``.
+Les deux cercles se coupent en deux points, un de chaque côté de ``(A2A4)`` : ``A3`` et ``A3'`` sur la figure du point 3.
 Notre robot travaille avec ``A3`` à gauche du vecteur ``A2→A4``, c'est-à-dire le coude vers le haut, loin du bâti.
 Avec ``u`` le vecteur unitaire de ``A2`` vers ``A4`` et ``n`` ce vecteur tourné de +90° :
 
@@ -91,13 +98,13 @@ Avec ``u`` le vecteur unitaire de ``A2`` vers ``A4`` et ``n`` ce vecteur tourné
    \qquad
    A_3 = A_2 + a\,\vec{u} + h\,\vec{n}
 
-Prendre ``-h`` donnerait l'autre mode d'assemblage.
+*Remarque :* prendre ``-h`` donnerait l'autre mode d'assemblage.
 
-Étape 5 : position du stylo
-===========================
+5. Position du stylo
+====================
 
 Le stylo est fixé sur l'avant-bras gauche, décalé par rapport à ``A3``.
-On construit le repère de cet avant-bras de la même façon qu'à l'étape 4 :
+On construit le repère de cet avant-bras de la même façon qu'au point 4 :
 
 .. math::
 
@@ -131,7 +138,16 @@ Pour vérifier le calcul à la main, voici les valeurs intermédiaires pour ``q1
    * - ``P``
      - (73,44 ; 202,18) mm
 
-La position du stylo mesurée sur la CAO est (73,45 ; 202,20) mm.
+On retrouve la même position dans la simulation MuJoCo.
+L'interface ``direct_gui`` démarre dans la configuration de référence et affiche la position du stylo mesurée dans la simulation :
+
+.. figure:: resources/img/simulation_modele_direct.png
+   :align: center
+   :width: 90%
+
+   Simulation MuJoCo dans la configuration de référence : le stylo est en (73,44 ; 202,18) mm, comme dans le calcul, et la boucle est bien fermée en ``A3``.
+
+*Remarque :* la position du stylo mesurée sur la CAO est (73,45 ; 202,20) mm.
 L'écart vient des arrondis de ``geometry.yaml`` : les tests, eux, prennent la géométrie dans le modèle de simulation.
 
 Implémentation
@@ -170,12 +186,12 @@ Les tests comparent notre modèle à la simulation MuJoCo : on commande les mote
    * - ``UnassemblableConfigurationReturnsNullopt``
      - une configuration possible a une solution, une configuration impossible n'en a pas
 
-Les 4 tests passent, en C++ comme en Python.
-Pour les lancer dans le conteneur, depuis ``mujoco/five_bars_ws`` :
+Les 4 tests passent, en C++ comme en Python :
 
-.. code-block:: bash
+.. figure:: resources/img/tests_modele_direct.png
+   :align: center
+   :width: 70%
 
-   ./build/five_bars_kinematics/test_kinematics_cpp --gtest_filter=ForwardKinematics.*
-   python3 -m unittest discover -s src/five_bars_kinematics/test -p "test_*.py" -k TestForwardKinematics -v
+   Tests du modèle direct dans le conteneur Docker : 4 tests en C++ (Google Test), puis 4 en Python (unittest).
 
 .. Modèle géométrique inverse : section à ajouter avec les Issues 5 et 6
