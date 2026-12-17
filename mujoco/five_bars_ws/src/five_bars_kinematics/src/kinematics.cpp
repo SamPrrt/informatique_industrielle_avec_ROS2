@@ -42,10 +42,50 @@ std::optional<PenPosition> forwardKinematics(const JointAngles & q, const Geomet
   return PenPosition{x, y};
 }
 
-std::optional<JointAngles> inverseKinematics(const PenPosition & /*p*/, const Geometry & /*geometry*/)
+std::optional<JointAngles> inverseKinematics(const PenPosition & p, const Geometry & geometry)
 {
-  // TODO : implémenter le modèle géométrique inverse.
-  return std::nullopt;
+  // 1. Le stylo vu depuis A2 : distance r et angle phi constants
+  const double px = geometry.l2 + geometry.pen_dx;
+  const double r = std::hypot(px, geometry.pen_dy);
+  const double phi = std::atan2(geometry.pen_dy, px);
+
+  // 2. A2 est à l1 de A1 et à r de P : intersection de deux cercles.
+  //    Pas de solution si les cercles ne se coupent pas (ou si P est sur A1).
+  const double D = std::hypot(p.x, p.y);
+  if (D == 0.0 || D > geometry.l1 + r || D < std::abs(geometry.l1 - r)) {
+    return std::nullopt;
+  }
+  const double a = (geometry.l1 * geometry.l1 - r * r + D * D) / (2.0 * D);
+  const double h = std::sqrt(geometry.l1 * geometry.l1 - a * a);
+
+  //    A2 à gauche de A1->P : w le long de A1P, n1 = w tourné de +90°
+  const double wx = p.x / D;
+  const double wy = p.y / D;
+  const double x2 = a * wx - h * wy;
+  const double y2 = a * wy + h * wx;
+  const double q1 = std::atan2(y2, x2);
+
+  // 3. Direction de l'avant-bras gauche : celle de A2P moins phi
+  const double theta2 = std::atan2(p.y - y2, p.x - x2) - phi;
+  const double x3 = x2 + geometry.l2 * std::cos(theta2);
+  const double y3 = y2 + geometry.l2 * std::sin(theta2);
+
+  // 4. A4 est à l4 de A5 et à l3 de A3 : intersection de deux cercles
+  const double E = std::hypot(x3 - geometry.l0, y3);
+  if (E == 0.0 || E > geometry.l4 + geometry.l3 || E < std::abs(geometry.l4 - geometry.l3)) {
+    return std::nullopt;
+  }
+  const double b = (geometry.l4 * geometry.l4 - geometry.l3 * geometry.l3 + E * E) / (2.0 * E);
+  const double k = std::sqrt(geometry.l4 * geometry.l4 - b * b);
+
+  //    A4 à droite de A5->A3 : e le long de A5A3, n2 = e tourné de +90°, d'où -k
+  const double ex = (x3 - geometry.l0) / E;
+  const double ey = y3 / E;
+  const double x4 = geometry.l0 + b * ex + k * ey;
+  const double y4 = b * ey - k * ex;
+  const double q4 = std::atan2(y4, x4 - geometry.l0);
+
+  return JointAngles{q1, q4};
 }
 
 }  // namespace five_bars_kinematics
