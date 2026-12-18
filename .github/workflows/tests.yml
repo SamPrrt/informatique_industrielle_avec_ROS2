@@ -1,0 +1,38 @@
+name: Tests
+
+# Compile le workspace five_bars_ws dans l'image Docker du projet (cible "ci",
+# sans interface graphique) et lance tous les tests C++ et Python.
+on:
+  push:
+    branches: [ rolling ]
+  pull_request:
+    branches: [ rolling ]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # L'image copie src/ et compile le workspace (voir docker/Dockerfile).
+      # Le cache garde les couches ROS 2 et MuJoCo d'un lancement à l'autre.
+      - name: Construire l'image de test
+        uses: docker/build-push-action@v6
+        with:
+          context: mujoco/five_bars_ws
+          file: mujoco/five_bars_ws/docker/Dockerfile
+          target: ci
+          tags: five_bars:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # colcon test-result renvoie une erreur si au moins un test échoue.
+      - name: Lancer les tests
+        run: |
+          docker run --rm five_bars:ci bash -c \
+            "colcon test --event-handlers console_direct+; colcon test-result --verbose"
