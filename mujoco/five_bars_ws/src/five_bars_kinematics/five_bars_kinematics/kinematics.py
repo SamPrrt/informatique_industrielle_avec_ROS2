@@ -93,5 +93,45 @@ def inverse_kinematics(x: float, y: float, geometry: Geometry) -> Optional[Tuple
     bras plan à 2 segments de longueurs l1 et |A2P|. Une fois A2 trouvé, on en déduit
     A3, puis A4 (et q4) par la chaîne droite A5 -> A4 -> A3.
     """
-    # TODO : implémenter le modèle géométrique inverse.
-    raise NotImplementedError("inverse_kinematics n'est pas encore implémenté")
+    g = geometry
+
+    # 1. Le stylo vu depuis A2 : distance r et angle phi constants
+    px = g.l2 + g.pen_dx
+    r = math.hypot(px, g.pen_dy)
+    phi = math.atan2(g.pen_dy, px)
+
+    # 2. A2 est à l1 de A1 et à r de P : intersection de deux cercles.
+    #    Pas de solution si les cercles ne se coupent pas (ou si P est sur A1).
+    D = math.hypot(x, y)
+    if D == 0.0 or D > g.l1 + r or D < abs(g.l1 - r):
+        return None
+    a = (g.l1 ** 2 - r ** 2 + D ** 2) / (2 * D)
+    h = math.sqrt(g.l1 ** 2 - a ** 2)
+
+    #    A2 à gauche de A1->P : w le long de A1P, n1 = w tourné de +90°
+    wx = x / D
+    wy = y / D
+    x2 = a * wx - h * wy
+    y2 = a * wy + h * wx
+    q1 = math.atan2(y2, x2)
+
+    # 3. Direction de l'avant-bras gauche : celle de A2P moins phi
+    theta2 = math.atan2(y - y2, x - x2) - phi
+    x3 = x2 + g.l2 * math.cos(theta2)
+    y3 = y2 + g.l2 * math.sin(theta2)
+
+    # 4. A4 est à l4 de A5 et à l3 de A3 : intersection de deux cercles
+    E = math.hypot(x3 - g.l0, y3)
+    if E == 0.0 or E > g.l4 + g.l3 or E < abs(g.l4 - g.l3):
+        return None
+    b = (g.l4 ** 2 - g.l3 ** 2 + E ** 2) / (2 * E)
+    k = math.sqrt(g.l4 ** 2 - b ** 2)
+
+    #    A4 à droite de A5->A3 : e le long de A5A3, n2 = e tourné de +90°, d'où -k
+    ex = (x3 - g.l0) / E
+    ey = y3 / E
+    x4 = g.l0 + b * ex + k * ey
+    y4 = b * ey - k * ex
+    q4 = math.atan2(y4, x4 - g.l0)
+
+    return q1, q4
