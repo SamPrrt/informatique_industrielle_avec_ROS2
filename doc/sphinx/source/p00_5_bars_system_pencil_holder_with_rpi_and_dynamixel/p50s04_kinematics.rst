@@ -390,10 +390,10 @@ Comme pour le modèle direct, les tests s'appuient sur la simulation MuJoCo :
    * - ``UnreachablePointReturnsNullopt``
      - un point de la zone de dessin a une solution, un point trop loin et le point ``A1`` n'en ont pas
 
-Les 4 tests passent, en C++ comme en Python.
-Pour les lancer dans le conteneur, depuis ``mujoco/five_bars_ws`` :
+Les 4 tests passent, en C++ comme en Python :
 
-.. code-block:: bash
+.. figure:: resources/img/tests_modele_inverse.png
+   :align: center
+   :width: 60%
 
-   ./build/five_bars_kinematics/test_kinematics_cpp --gtest_filter=InverseKinematics.*
-   python3 -m unittest discover -s src/five_bars_kinematics/test -p "test_*.py" -k TestInverseKinematics -v
+   Tests du modèle inverse dans le conteneur Docker : 4 tests en C++ (Google Test), puis 4 en Python (unittest).
